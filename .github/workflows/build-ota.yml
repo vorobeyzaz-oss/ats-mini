@@ -14,21 +14,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Setup Arduino CLI
-        uses: arduino/setup-arduino-cli@v2
-        with:
-          version: latest
-
-      - name: Compile firmware (OPI 8MB)
+      - name: Install Arduino CLI
         run: |
-          arduino-cli compile --profile esp32s3-ospi --output-dir build ats-mini
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/arduino-cli" version
+
+      - name: Update indexes and install ESP32 core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Compile
+        run: arduino-cli compile --profile esp32s3-ospi --export-binaries ats-mini
 
       - name: Prepare OTA binary
         run: |
-          find build -name "*.ino.bin" -exec cp {} firmware-ota.bin \;
+          find . -name "*.ino.bin" -exec cp {} firmware-ota.bin \;
           ls -lh firmware-ota.bin
 
       - name: Upload artifact
