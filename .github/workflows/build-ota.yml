@@ -1,0 +1,46 @@
+name: Build ATS-Mini OTA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+        with:
+          version: latest
+
+      - name: Compile firmware (OPI 8MB)
+        run: |
+          arduino-cli compile --profile esp32s3-ospi --output-dir build ats-mini
+
+      - name: Prepare OTA binary
+        run: |
+          find build -name "*.ino.bin" -exec cp {} firmware-ota.bin \;
+          ls -lh firmware-ota.bin
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-ota-ospi-8mb
+          path: firmware-ota.bin
+
+      - name: Update rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: Latest ATS-Mini build (OPI 8MB)
+          files: firmware-ota.bin
+          make_latest: true
